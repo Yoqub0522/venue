@@ -7,16 +7,12 @@ from apps.restaurant.models import Restaurant  # 🔄 Yangi nom
 
 
 class Booking(models.Model):
-    """
-    Restoran bronlash modeli.
-    Foydalanuvchi ma'lum bir sanada restoran band qiladi.
-    """
 
     STATUS_CHOICES = (
         ('pending', 'Kutilmoqda'),
         ('confirmed', 'Tasdiqlangan'),
         ('cancelled', 'Bekor qilingan'),
-        ('completed', 'Yakunlangan'),  # 🔄 Yangi status
+        ('completed', 'Yakunlangan'),
     )
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -26,13 +22,13 @@ class Booking(models.Model):
         related_name="bookings",
         verbose_name="Buyurtmachi"
     )
-    restaurant = models.ForeignKey(  # 🔄 Nomi o'zgartirildi
+    restaurant = models.ForeignKey(
         Restaurant,
         on_delete=models.CASCADE,
         related_name="bookings",
         verbose_name="Restoran"
     )
-    event_date = models.DateField(verbose_name="To'g'i sanasi")
+    event_date = models.DateField(verbose_name="To'y sanasi")
     guests_count = models.PositiveIntegerField(verbose_name="Odamlar soni")
     total_price = models.PositiveIntegerField(editable=False, verbose_name="Umumiy narx")
 
@@ -43,15 +39,14 @@ class Booking(models.Model):
         verbose_name="Holati"
     )
 
-    # 🔄 YANGI MAYDONLAR
     special_requests = models.TextField(verbose_name="Maxsus so'rovlar", blank=True)
     contact_phone = models.CharField(max_length=20, verbose_name="Aloqa telefoni", blank=True)
-
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Bron yaratilgan sana")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="O'zgartirilgan sana")
 
     class Meta:
         verbose_name = "Bron"
+        db_table = 'Bookings'
         verbose_name_plural = "Bronlar"
         ordering = ['-created_at']
         unique_together = ('restaurant', 'event_date')  # 🔄 Yangi nom
@@ -60,12 +55,7 @@ class Booking(models.Model):
         return f"{self.restaurant.name} - {self.user.username} ({self.event_date})"
 
     def clean(self):
-        """
-        Tekshiruv:
-        - Agar restoran shu sanada allaqachon band qilingan bo'lsa, xatolik qaytar.
-        - Sana bugundan oldin bo'lmasligi kerak.
-        """
-        # Faqat faol bronlarni tekshirish
+
         already_booked = Booking.objects.filter(
             restaurant=self.restaurant,
             event_date=self.event_date,
@@ -77,27 +67,20 @@ class Booking(models.Model):
                 f"{self.restaurant.name} restorani {self.event_date} sanasida allaqachon band qilingan!"
             )
 
-        # Odamlar soni restoranning sig'imidan oshmasin
+
         if self.guests_count > self.restaurant.capacity:
             raise ValidationError(
                 f"{self.restaurant.name} maksimal {self.restaurant.capacity} kishini sig'dira oladi!"
             )
-
-        # Sana bugundan oldin bo'lmasligi kerak
         if self.event_date < timezone.now().date():
             raise ValidationError("O'tgan sanaga bron qilib bo'lmaydi!")
 
     def save(self, *args, **kwargs):
-        # Validatsiya chaqiriladi
         self.full_clean()
-
-        # Narxni avtomatik hisoblaymiz
         self.total_price = self.guests_count * self.restaurant.price_per_person
-
         super().save(*args, **kwargs)
 
-    # 🔄 YANGI METHOD
+
     @property
     def is_active(self):
-        """Bron hali faolmi?"""
         return self.status in ['pending', 'confirmed']

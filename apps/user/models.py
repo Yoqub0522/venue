@@ -16,7 +16,10 @@ class CustomUserManager(BaseUserManager):
             raise ValueError('Email kiritilishi shart.')
         email = self.normalize_email(email)
         user = self.model(email=email, **extra_fields)
-        user.set_password(password)
+        if password:
+            user.set_password(password)
+        else:
+            user.set_unusable_password()
         user.save(using=self._db)
         return user
 
@@ -58,5 +61,5 @@ class User(AbstractUser, BaseModel):
         import random
         from datetime import timedelta
         self.phone_code = str(random.randint(100000, 999999))
-        self.code_expires_at = timezone.now() + timedelta(minutes=5)  # 5 daqiqalik amal muddati
+        self.code_expires_at = timezone.now() + timedelta(minutes=5)
         self.save(update_fields=['phone_code', 'code_expires_at'])

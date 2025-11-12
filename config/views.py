@@ -7,7 +7,7 @@ import json, os
 file_lock = Lock()
 
 def welcome(request):
-    return HttpResponse("<h1>EduEyes api portali!</h1>")
+    return HttpResponse("<h1>Venue api portali!</h1>")
 
 
 @api_view(['GET'])
